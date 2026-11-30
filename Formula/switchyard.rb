@@ -1,39 +1,68 @@
 class Switchyard < Formula
-  desc "Kanban boards for AI coding sessions (delivery-spike placeholder)"
+  desc "Kanban boards for Claude Code sessions"
   homepage "https://github.com/yontrack/switchyard"
-  url "https://github.com/yontrack/switchyard/archive/7173b7ac33f3d80046a6f24ea5fe9e96d797344b.tar.gz"
-  version "0.0.0.1"
-  sha256 "36ea4f7bacdddef96d8d0f79d3a7ad7a1511ff9b096f6b4a4fd20ff714bed240"
+  url "https://github.com/yontrack/switchyard/archive/refs/tags/v0.1.2.tar.gz"
+  sha256 "b80013c1ea3454a9ce54e7346ad1d15a150160f9dcb0c2663b6385f0523999f3"
   license "MIT"
 
   bottle do
     root_url "https://ghcr.io/v2/yontrack/switchyard"
-    sha256 cellar: :any_skip_relocation, arm64_sequoia: "79eb219006f6f0991576c797bc0cbbccf4595fda45ccb262e885f6ebde9faa6f"
-    sha256 cellar: :any_skip_relocation, sequoia:       "b12ab909a83d752147185206e3095b719ad4dae16bb52cbd7fae93302dab60a7"
+    sha256 cellar: :any_skip_relocation, arm64_sequoia: "8a663ec8aaeb368166c30ad6b39265925699db1aa3d0ff9f2508ed613e51a1df"
   end
 
-  depends_on :macos
+  depends_on arch: :arm64
+  depends_on macos: :sequoia
 
-  # Bottles carry an ad hoc or Developer ID signature. Cleaning would strip
-  # the executable and invalidate that signature.
+  # The bottle holds a prebuilt, signed Switchyard.app. Cleaning would strip its executables and
+  # break the signature.
   skip_clean "Switchyard.app"
 
   def install
-    system "packaging/placeholder/build.sh", version.to_s, buildpath/"out"
-    prefix.install "out/Switchyard.app"
-    bin.write_exec_script prefix/"Switchyard.app/Contents/MacOS/switchyard"
+    # The release workflow builds and signs the app and bottles it from an archive of the app.
+    # There is no source build: without a bottle, this formula cannot install.
+    odie "Switchyard ships as a bottle (Apple silicon, macOS 15 or later)." unless File.directory?("Switchyard.app")
+
+    prefix.install "Switchyard.app"
+    (bin/"switchyard").write <<~SH
+      #!/bin/bash
+      # Launcher for Switchyard.app, which sits next to bin in the keg.
+      here="$(cd "$(dirname "$(/usr/bin/readlink -f "$0")")" && pwd)"
+      app="$here/../Switchyard.app"
+      case "${1:-}" in
+        --version|-V)
+          echo "switchyard #{version}"
+          ;;
+        --foreground)
+          # Run in this terminal, with its environment (for example SWITCHYARD_DATA_DIR).
+          shift
+          exec "$app/Contents/MacOS/switchyard" "$@"
+          ;;
+        "")
+          exec /usr/bin/open "$app"
+          ;;
+        *)
+          echo "usage: switchyard [--version | --foreground]" >&2
+          exit 2
+          ;;
+      esac
+    SH
+    chmod 0755, bin/"switchyard"
   end
 
   def caveats
     <<~EOS
-      Switchyard.app is installed in the Cellar. To launch it:
-        open "#{opt_prefix}/Switchyard.app"
-      To see it in /Applications:
+      Switchyard.app is installed in the Cellar. Start it with:
+        switchyard
+      To see it in Finder, link it into /Applications:
         ln -sf "#{opt_prefix}/Switchyard.app" /Applications/Switchyard.app
+      The app is signed ad hoc, not notarized. Homebrew does not quarantine it.
+      It needs the Claude Code CLI (claude) installed and logged in.
     EOS
   end
 
   test do
-    assert_match "switchyard-placeholder #{version}", shell_output("#{bin}/switchyard --version")
+    assert_match "switchyard #{version}", shell_output("#{bin}/switchyard --version")
+    assert_path_exists prefix/"Switchyard.app/Contents/MacOS/switchyard"
+    assert_path_exists prefix/"Switchyard.app/Contents/MacOS/switchyard-relay"
   end
 end
