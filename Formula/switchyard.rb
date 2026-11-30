@@ -1,13 +1,13 @@
 class Switchyard < Formula
   desc "Kanban boards for Claude Code sessions"
   homepage "https://github.com/yontrack/switchyard"
-  url "https://github.com/yontrack/switchyard/archive/refs/tags/v0.1.2.tar.gz"
-  sha256 "b80013c1ea3454a9ce54e7346ad1d15a150160f9dcb0c2663b6385f0523999f3"
+  url "https://github.com/yontrack/switchyard/archive/refs/tags/v0.1.3.tar.gz"
+  sha256 "280ab8e5d1885231d28c9e5d458a49f9cb69851518f13eb8534b2597f3a7c801"
   license "MIT"
 
   bottle do
     root_url "https://ghcr.io/v2/yontrack/switchyard"
-    sha256 cellar: :any_skip_relocation, arm64_sequoia: "8a663ec8aaeb368166c30ad6b39265925699db1aa3d0ff9f2508ed613e51a1df"
+    sha256 cellar: :any_skip_relocation, arm64_sequoia: "c59646b46efc49752fc8ca003fb1d0c1b7b23dd98581f953dbe53f158eaf58cb"
   end
 
   depends_on arch: :arm64
